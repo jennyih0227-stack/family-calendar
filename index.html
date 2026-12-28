@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>家庭行事曆</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1B2A4A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="家庭行事曆">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#FAF6EE,#121C33);--card:light-dark(#fff,#1B2A4A);--ink:light-dark(#1B2A4A,#F4EEE0);--soft:light-dark(#5d6373,#b4bccd);--line:light-dark(#E8E0D0,#33456b);--navy:#1B2A4A;--gold:#C9A84C;--act:light-dark(#1B2A4A,#C9A84C);--actink:light-dark(#fff,#1B2A4A);--bad:light-dark(#9A3A30,#f0a89f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lato,"Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;padding:0 14px;border-radius:8px}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h1,h2,p{margin:0}h2{font-size:20px;line-height:1.3}
+.main{background:var(--act);color:var(--actink);font-weight:700}
+.line{border:1px solid var(--line);background:var(--card)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--navy);color:#fff;border-bottom:3px solid var(--gold)}
+header>div{max-width:1240px;margin:auto;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+#month{font-size:clamp(32px,8vw,48px);line-height:1.05;font-weight:900;margin-right:auto}
+#month small{display:block;font-size:15px;font-weight:400;line-height:1.5}
+header button{border:1px solid #5b6f97}
+header .main{background:var(--gold);color:var(--navy);border:0}
+header .sq{width:44px;padding:0;font-size:22px}
+#msg{background:#F3E3B5;color:#1B2A4A;padding:10px 16px;text-align:center}
+#who{max-width:1240px;margin:auto;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:22px;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:14px;height:14px;border-radius:50%;flex:none}
+@media(max-width:600px){header #add{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2;box-shadow:0 4px 14px #0006;padding:0 20px;min-height:52px;border-radius:26px}main{padding-bottom:100px!important}}
+#login{max-width:420px;margin:32px auto;padding:0 16px}#login>p{color:var(--soft)}
+.chip[aria-pressed=true]{background:var(--act);color:var(--actink);border-color:var(--act);font-weight:700}
+</style>
+<header><div>
+<h1 id="month" aria-live="polite"></h1>
+<button class="sq" id="prev" aria-label="上個月">‹</button>
+<button id="today">今天</button>
+<button class="sq" id="next" aria-label="下個月">›</button>
+<button class="main" id="add">新增行程</button>
+</div></header>
+<p id="msg" role="status" hidden></p>
+<section id="login" hidden><h2>登入家庭行事曆</h2><p>輸入家庭密碼。登入一次後，這支手機會記住。</p>
+<form id="lgF"><label>家庭密碼<input type="password" id="fPass" required autocomplete="current-password"></label>
+<p id="lgE" class="bad" role="alert" hidden></p><button class="main" id="lgS">登入</button></form></section>
+<div id="app" hidden>
+<div id="who" role="group" aria-label="依成員篩選"></div>
+
+<style>
+main{max-width:1240px;margin:auto;padding:0 16px 48px;display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,2.2fr) minmax(0,1fr)}}
+.wk,#grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.wk span{text-align:center;padding:4px;font-size:14px;color:var(--soft)}
+#grid{gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.day{background:var(--card);border-radius:0;min-height:clamp(82px,13vw,118px);padding:4px 3px;display:flex;flex-direction:column;gap:2px;text-align:left;align-items:stretch}
+.day:focus-visible{outline-offset:-3px}
+.day.out{background:var(--bg)}.day.out b{color:var(--soft);font-weight:400}
+.day b{width:28px;height:28px;line-height:28px;text-align:center;border-radius:50%;font-size:15px}
+.day.now b{background:var(--gold);color:var(--navy)}
+.day.sel{box-shadow:inset 0 0 0 2px var(--act)}
+.ev{font-size:13px;line-height:19px;height:19px;padding:0 4px;border-radius:3px;white-space:nowrap;overflow:hidden}
+.more{font-size:13px;line-height:17px;color:var(--soft);padding-left:4px}
+aside section+section{margin-top:28px}
+aside h2{padding-bottom:8px;border-bottom:2px solid var(--gold)}
+.it{display:grid;grid-template-columns:62px 6px minmax(0,1fr);gap:10px;width:100%;text-align:left;padding:12px 0;border-radius:0;border-bottom:1px solid var(--line);align-items:stretch}
+.it time{font-weight:700;font-size:15px}.it i{border-radius:3px}
+.it strong{display:block;overflow-wrap:anywhere}.it span span{display:block;color:var(--soft);font-size:14px;overflow-wrap:anywhere;white-space:pre-line}
+.none{color:var(--soft);padding:12px 0}
+</style>
+<main>
+<div><div class="wk" aria-hidden="true"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div><div id="grid"></div></div>
+<aside>
+<section><h2 id="dayT"></h2><div id="dayL"></div></section>
+<section><h2>接下來 30 天</h2><div id="upL"></div></section>
+</aside>
+</main>
+</div>
+
+<style>
+dialog{border:0;border-radius:14px;padding:20px;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0b1427a6}
+form{display:grid;gap:14px;margin-top:14px}
+label,legend{font-weight:500;font-size:15px}
+input:not([type=checkbox]),select,textarea{display:block;width:100%;min-height:46px;margin-top:4px;padding:8px 10px;font-size:16px;font-weight:400;border:1px solid light-dark(#b9ae97,#5b6f97);border-radius:8px;background:var(--bg);-webkit-appearance:none;appearance:none}
+select{-webkit-appearance:auto;appearance:auto}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--navy)}
+.ck{display:flex;align-items:center;gap:10px;min-height:44px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+fieldset{border:0;margin:0;padding:0}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.acts{display:flex;flex-wrap:wrap;gap:10px}.acts .main{flex:1}
+.bad{color:var(--bad)}
+#evD .acts{position:sticky;bottom:-20px;background:var(--card);padding:10px 0 20px;margin-bottom:-20px}
+.sw{width:44px;padding:0;border-radius:50%;border:3px solid var(--card)}
+.sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--gold)}
+.mb{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:4px 0}
+.mb i{width:18px;height:18px;border-radius:50%;flex:none}.mb span{flex:1;overflow-wrap:anywhere}
+</style>
+<dialog id="evD" aria-labelledby="evT"><h2 id="evT"></h2>
+<form id="evF">
+<label>行程名稱<input id="fTitle" maxlength="80" required placeholder="例如：看牙醫"></label>
+<fieldset><legend>誰的行程（可複選）</legend><div class="chips" id="fWho"></div></fieldset>
+<label class="ck"><input type="checkbox" id="fAll">整天</label>
+<div class="two"><label>開始日期<input type="date" id="fDate" required></label><label id="lT1">開始時間<input type="time" id="fT1"></label></div>
+<div class="two"><label>結束日期<input type="date" id="fEnd" required></label><label id="lT2">結束時間<input type="time" id="fT2"></label></div>
+<div class="two"><label>重複<select id="fRep"><option value="">不重複</option><option value="w">每週</option><option value="m">每月</option><option value="y">每年</option></select></label><label id="lU">重複到（可不填）<input type="date" id="fUntil"></label></div>
+<label>地點（可不填）<input id="fPlace" maxlength="100"></label>
+<label>備註（可不填）<textarea id="fNote" rows="2" maxlength="1000"></textarea></label>
+<p id="evE" class="bad" role="alert" hidden></p>
+<div class="acts"><button type="button" class="line bad" id="evDel">刪除</button><button type="button" class="line" id="evX">取消</button><button class="main" id="evS">儲存</button></div>
+</form></dialog>
+<dialog id="mbD" aria-labelledby="mbT"><h2 id="mbT">家人名單</h2>
+<div id="mbL"></div>
+<form id="mbF">
+<label id="mbN">加入家人<input id="fName" maxlength="12" required placeholder="例如：媽媽"></label>
+<fieldset><legend>代表色</legend><div class="chips" id="fCol"></div></fieldset>
+<p id="mbE" class="bad" role="alert" hidden></p>
+<div class="acts"><button type="button" class="line" id="imO">匯入班表</button><button type="button" class="line" id="lgO">登出</button><button type="button" class="line" id="mbX">關閉</button><button class="main" id="mbS">加入</button></div>
+</form></dialog>
+
+<dialog id="imD" aria-labelledby="imT"><h2 id="imT">匯入班表</h2>
+<form id="imF">
+<label>誰的班表<select id="imW" required></select></label>
+<label>班表內容，一天一行<textarea id="imX" rows="8" required placeholder="2027-01-18 8-5&#10;2027-01-19 10-7&#10;2027-01-20 OFF"></textarea></label>
+<p>同一個人同一天再匯入一次，會換成新的班。</p>
+<p id="imE" class="bad" role="alert" hidden></p>
+<div class="acts"><button type="button" class="line" id="imC">取消</button><button class="main" id="imS">匯入</button></div>
+</form></dialog>
+<script src="config.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const COL=['#2E4A7A','#9A4A3F','#4F6F52','#6E4A73','#2F6F78','#8A6526','#A34E6B','#625B51'],GOLD='#C9A84C';
+const p2=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const dt=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
+const plus=(k,n)=>{const d=dt(k);d.setDate(d.getDate()+n);return key(d)};
+const gap=(a,b)=>Math.round((dt(b)-dt(a))/864e5);
+const label=k=>{const d=dt(k);return(d.getMonth()+1)+'月'+d.getDate()+'日（'+'日一二三四五六'[d.getDay()]+'）'};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+let token="",base="",events=[],members=[],filter='',sel=key(new Date()),view=sel.slice(0,7),editing=null,pick=[],mEdit=null,mCol=COL[0],busy=false;
+
+const isDate=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s);
+const known=e=>members.filter(m=>e.who.includes(m.id));
+const colour=e=>known(e)[0]?.color||GOLD;
+const names=e=>e.who.length?(known(e).map(m=>m.name).join('、')||'未指定'):'全家';
+// 這一天是不是某次行程的「開始日」
+function starts(e,k){
+  if(k<e.date||(e.rep&&e.until&&k>e.until))return false;
+  if(!e.rep)return k===e.date;
+  if(e.rep==='w')return gap(e.date,k)%7===0;
+  const a=dt(e.date),b=dt(k),last=new Date(b.getFullYear(),b.getMonth()+1,0).getDate();
+  return b.getDate()===Math.min(a.getDate(),last)&&(e.rep==='m'||a.getMonth()===b.getMonth());
+}
+// 回傳涵蓋這一天的那次行程的開始日
+function hit(e,k){
+  const n=gap(e.date,e.end);
+  if(!e.rep)return k>=e.date&&k<=e.end?e.date:null;
+  for(let i=0;i<=n;i++){const s=plus(k,-i);if(starts(e,s))return s}
+  return null;
+}
+const shown=()=>events.filter(e=>!filter||!e.who.length||e.who.includes(filter));
+const on=(k,list)=>list.map(e=>({e,s:hit(e,k)})).filter(x=>x.s).sort((a,b)=>{
+  const t=x=>x.e.all||x.s<k?'':x.e.t1;return t(a).localeCompare(t(b))||a.e.title.localeCompare(b.e.title)});
+
+function row(x,k,withDate){
+  const{e,s}=x,b=el('button','it'),t=el('time'),bar=el('i'),r=el('span');
+  const end=plus(s,gap(e.date,e.end));
+  t.textContent=withDate?(dt(k).getMonth()+1)+'/'+dt(k).getDate():e.all||s<k?'整天':e.t1;
+  bar.style.background=colour(e);
+  r.append(el('strong','',e.title));
+  const bits=[names(e)];
+  if(!e.all)bits.push(e.t1+(e.t2?'–'+e.t2:''));
+  if(end!==s)bits.push(label(s)+'到'+label(end));
+  if(e.rep)bits.push({w:'每週',m:'每月',y:'每年'}[e.rep]);
+  r.append(el('span','',bits.join('，')));
+  if(e.place)r.append(el('span','',e.place));
+  if(e.note&&!withDate)r.append(el('span','',e.note));
+  b.append(t,bar,r);b.onclick=()=>openEv(e);return b;
+}
+function draw(){
+  const[y,m]=view.split('-').map(Number),now=key(new Date()),list=shown();
+  $('month').replaceChildren(m+'月',el('small','',y+'年 家庭行事曆'));
+  const first=new Date(y,m-1,1),lead=first.getDay(),total=Math.ceil((lead+new Date(y,m,0).getDate())/7)*7,start=plus(key(first),-lead);
+  const focus=document.activeElement?.dataset?.k;
+  $('grid').replaceChildren(...Array.from({length:total},(_,i)=>{
+    const k=plus(start,i),xs=on(k,list),b=el('button','day'+(k.slice(0,7)!==view?' out':'')+(k===now?' now':'')+(k===sel?' sel':''));
+    b.dataset.k=k;b.setAttribute('aria-label',label(k)+'，'+xs.length+' 個行程');b.setAttribute('aria-pressed',k===sel);
+    b.append(el('b','',dt(k).getDate()));
+    const max=xs.length>3?2:3;
+    xs.slice(0,max).forEach(x=>{const c=el('span','ev',x.e.title),bg=colour(x.e);c.style.background=bg;c.style.color=bg===GOLD?'#1B2A4A':'#fff';b.append(c)});
+    if(xs.length>max)b.append(el('span','more','+'+(xs.length-max)));
+    b.onclick=()=>{sel=k;view=k.slice(0,7);draw()};
+    return b}));
+  if(focus)document.querySelector('[data-k="'+focus+'"]')?.focus({preventScroll:true});
+  $('dayT').textContent=label(sel)+(sel===now?' 今天':'');
+  const ds=on(sel,list);
+  $('dayL').replaceChildren(...(ds.length?ds.map(x=>row(x,sel)):[el('p','none','這天沒有行程。')]));
+  const up=[];
+  for(let i=1;i<=30&&up.length<12;i++){const k=plus(now,i);on(k,list).filter(x=>x.s===k).forEach(x=>up.push(row(x,k,true)))}
+  $('upL').replaceChildren(...(up.length?up.slice(0,12):[el('p','none','接下來 30 天還沒有行程。')]));
+  const chip=(id,n,c)=>{const b=el('button','chip');if(c){const i=el('i');i.style.background=c;b.append(i)}b.append(n);b.setAttribute('aria-pressed',filter===id);b.onclick=()=>{filter=id;draw()};return b};
+  const mg=el('button','chip',members.length?'編輯家人':'加入第一位家人');mg.onclick=openMb;
+  $('who').replaceChildren(...(members.length?[chip('','全部'),...members.map(m=>chip(m.id,m.name,m.color))]:[]),mg);
+}
+const say=t=>{$('msg').textContent=t||'';$('msg').hidden=!t};
+const err=(id,t)=>{$(id).textContent=t||'';$(id).hidden=!t};
+const WHY={password:'密碼不對，請再試一次。',locked:'輸入錯誤太多次，請 10 分鐘後再試。',setup:'後端還沒設定完成，請先在試算表執行「初始設定」。',auth:'密碼已更改，請重新登入。',conflict:'這個行程剛剛被別人改過或刪除了。請按「取消」，再打開看最新內容。',invalid:'內容格式不對，請檢查後再試。'};
+const why=e=>WHY[e?.code]||'沒有連上，請檢查網路後再試一次。';
+const newId=()=>'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+const keep={get:k=>{try{return localStorage.getItem('famcal-'+k)}catch{return null}},set:(k,v)=>{try{v==null?localStorage.removeItem('famcal-'+k):localStorage.setItem('famcal-'+k,v)}catch{}}};
+let seq=0;
+async function api(action,data){
+  const n=++seq,stop=new AbortController(),t=setTimeout(()=>stop.abort(),30000);let j;
+  try{const r=await fetch(window.FAMILY_API,{method:'POST',body:JSON.stringify({action,token,...data}),signal:stop.signal,credentials:'omit'});j=await r.json()}
+  finally{clearTimeout(t)}
+  if(j.token){token=j.token;keep.set('token',token)}
+  // 較早送出、較晚回來的舊資料不要蓋掉新的
+  if(j.events&&n===seq){load(j);keep.set('data',JSON.stringify({events:j.events,members:j.members}))}
+  if(!j.ok){if(j.code==='auth')signOut('密碼已更改，請重新登入。');throw j}
+  return j;
+}
+function chipsWho(){
+  const mk=(id,n,c)=>{const b=el('button','chip');b.type='button';const i=el('i');i.style.background=c;b.append(i,n);b.setAttribute('aria-pressed',id?pick.includes(id):!pick.length);
+    b.onclick=()=>{pick=id?(pick.includes(id)?pick.filter(x=>x!==id):[...pick,id]):[];chipsWho()};return b};
+  $('fWho').replaceChildren(mk('','全家',GOLD),...members.map(m=>mk(m.id,m.name,m.color)));
+}
+function sync(){
+  const all=$('fAll').checked;$('lT1').hidden=$('lT2').hidden=all;$('fT1').required=!all;
+  $('lU').hidden=!$('fRep').value;
+}
+function fill(f){
+  $('fTitle').value=f.title;$('fAll').checked=f.all;$('fDate').value=f.date;$('fEnd').value=f.end;$('fT1').value=f.t1;$('fT2').value=f.t2;
+  $('fRep').value=f.rep;$('fUntil').value=f.until;$('fPlace').value=f.place;$('fNote').value=f.note;pick=[...f.who];
+  $('evT').textContent=editing?'修改行程':'新增行程';
+  $('evDel').hidden=!editing;$('evDel').textContent='刪除';delete $('evDel').dataset.sure;
+  err('evE');chipsWho();sync();if(!$('evD').open)$('evD').showModal();
+}
+const read=()=>({title:$('fTitle').value.trim(),who:[...pick],all:$('fAll').checked,date:$('fDate').value,end:$('fEnd').value,t1:$('fAll').checked?'':$('fT1').value,t2:$('fAll').checked?'':$('fT2').value,rep:$('fRep').value,until:$('fRep').value?$('fUntil').value:'',place:$('fPlace').value.trim(),note:$('fNote').value.trim()});
+let draftId='';
+function openEv(e){draftId=newId();
+  editing=e?e.id:null;base=e?e.upd:'';const me=keep.get('last')||'';
+  fill(e||{title:'',who:members.some(m=>m.id===(filter||me))?[filter||me]:[],all:false,date:sel,end:sel,t1:'09:00',t2:'10:00',rep:'',until:'',place:'',note:''});
+}
+let lastStart='';
+$('fDate').onfocus=()=>lastStart=$('fDate').value;
+$('fDate').onchange=()=>{const a=$('fDate').value,b=$('fEnd').value;if(a&&b){$('fEnd').value=lastStart&&b>=lastStart?plus(a,gap(lastStart,b)):b<a?a:b}lastStart=a};
+$('fAll').onchange=$('fRep').onchange=sync;
+async function run(btn,box,fn){
+  if(busy)return;
+  const old=btn.textContent;busy=true;btn.disabled=true;btn.textContent='處理中…';err(box);
+  try{await fn()}catch(e){err(box,why(e))}finally{busy=false;btn.disabled=false;if(btn.textContent==='處理中…')btn.textContent=old}
+}
+$('evF').onsubmit=v=>{v.preventDefault();const f=read();
+  if(!f.title)return err('evE','請填寫行程名稱。');
+  if(f.end<f.date)return err('evE','結束日期不能早於開始日期。');
+  if(!f.all&&f.end===f.date&&f.t2&&f.t2<f.t1)return err('evE','結束時間不能早於開始時間。');
+  if(f.rep&&gap(f.date,f.end)>({w:6,m:27,y:364})[f.rep])return err('evE','行程天數比重複的間隔還長，請縮短或改成不重複。');
+  if(f.until&&f.until<f.date)return err('evE','「重複到」不能早於開始日期。');
+  run($('evS'),'evE',async()=>{await api('saveEvents',{list:[{...f,id:editing||draftId}],base});
+    if(f.who.length===1)keep.set('last',f.who[0]);
+    sel=f.date;view=sel.slice(0,7);$('evD').close();draw()})};
+$('evDel').onclick=()=>{const b=$('evDel');if(!b.dataset.sure){b.dataset.sure=1;b.textContent=$('fRep').value?'確定刪除全部重複？':'確定刪除？';return}
+  run(b,'evE',async()=>{await api('delEvent',{id:editing});$('evD').close()})};
+$('evX').onclick=()=>$('evD').close();
+
+function drawMb(){
+  $('mbL').replaceChildren(...members.map(m=>{const r=el('div','mb'),i=el('i'),e=el('button','','修改'),d=el('button','bad','移除');i.style.background=m.color;
+    e.onclick=()=>{mEdit=m.id;mCol=m.color;$('fName').value=m.name;drawMb();$('fName').focus()};
+    d.onclick=()=>{if(!d.dataset.sure){d.dataset.sure=1;d.textContent='確定移除？';return}
+      run(d,'mbE',async()=>{await api('delMember',{id:m.id});if(filter===m.id)filter='';if(mEdit===m.id)resetMb()})};
+    r.append(i,el('span','',m.name),e,d);return r}));
+  $('fCol').replaceChildren(...COL.map((c,n)=>{const b=el('button','sw');b.type='button';b.style.background=c;b.setAttribute('aria-label','顏色 '+(n+1));b.setAttribute('aria-pressed',c===mCol);b.onclick=()=>{mCol=c;drawMb()};return b}));
+  $('mbN').firstChild.data=mEdit?'修改名字':'加入家人';$('mbS').textContent=mEdit?'儲存':'加入';
+}
+function resetMb(){mEdit=null;$('fName').value='';mCol=COL.find(c=>!members.some(m=>m.color===c))||COL[0];drawMb()}
+function openMb(){err('mbE');resetMb();$('mbD').showModal()}
+$('mbF').onsubmit=v=>{v.preventDefault();const name=$('fName').value.trim();if(!name)return err('mbE','請填寫名字。');
+  if(members.some(m=>m.name===name&&m.id!==mEdit))return err('mbE','已經有這個名字了。');
+  run($('mbS'),'mbE',async()=>{const old=members.find(m=>m.id===mEdit);await api('saveMember',{member:{id:mEdit||newId(),name,color:mCol,at:old?.at||Date.now()}});resetMb()})};
+$('mbX').onclick=()=>$('mbD').close();
+
+const move=n=>{const[y,m]=view.split('-').map(Number),d=new Date(y,m-1+n,1);view=key(d).slice(0,7);const now=key(new Date());sel=now.slice(0,7)===view?now:key(d);draw()};
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+$('today').onclick=()=>{sel=key(new Date());view=sel.slice(0,7);draw()};
+$('add').onclick=()=>openEv(null);
+
+// 匯入班表：每行「日期 班別」
+function parse(text,who){
+  const ok=[],bad=[];
+  text.split(/\n/).map(x=>x.trim()).filter(Boolean).forEach(x=>{
+    const m=/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})\s+(.+)$/.exec(x),d=m&&new Date(+m[1],m[2]-1,+m[3]);
+    if(!m||d.getMonth()!==m[2]-1||d.getDate()!==+m[3]){bad.push(x);return}
+    const k=key(d),c=m[4].trim(),h=/^(\d{1,2})-(\d{1,2})(?!\d)/.exec(c),off=/^OFF/i.test(c);
+    let a=h?+h[1]:0,b=h?+h[2]:0;if(h&&b<=a)b+=12;const work=h&&b<24&&b>a&&!/^[\d'’-]*['’]/.test(c);
+    ok.push({id:'imp-'+who+'-'+k,title:off?'休假':c,who:[who],all:!work,date:k,end:k,t1:work?p2(a)+':00':'',t2:work?p2(b)+':00':'',rep:'',until:'',place:'',note:work?'':'班表原文：'+c});
+  });
+  return{ok,bad};
+}
+$('imO').onclick=()=>{$('imW').replaceChildren(...members.map(m=>{const o=el('option','',m.name);o.value=m.id;return o}));err('imE',members.length?'':'請先加入家人。');$('mbD').close();$('imD').showModal()};
+$('imC').onclick=()=>$('imD').close();
+$('imF').onsubmit=v=>{v.preventDefault();const{ok,bad}=parse($('imX').value,$('imW').value);
+  if(bad.length)return err('imE','這幾行看不懂，請改成「2027-01-18 8-5」的格式：'+bad.slice(0,3).join('、'));
+  if(!ok.length||ok.length>200)return err('imE','一次請匯入 1 到 200 天。');
+  run($('imS'),'imE',async()=>{await api('saveEvents',{list:ok});$('imX').value='';sel=ok[0].date;view=sel.slice(0,7);$('imD').close();draw()})};
+
+const S=v=>typeof v==='string'?v:'';
+function load(j){
+  events=j.events.filter(d=>isDate(d.date)).map(d=>({id:d.id,upd:S(d.upd),title:S(d.title)||'未命名',who:Array.isArray(d.who)?d.who:[],all:!!d.all||!d.t1,date:d.date,end:isDate(d.end)&&d.end>=d.date?d.end:d.date,t1:S(d.t1),t2:S(d.t2),rep:['w','m','y'].includes(d.rep)?d.rep:'',until:S(d.until),place:S(d.place),note:S(d.note)}));
+  members=j.members.map(m=>({id:m.id,name:S(m.name)||'家人',color:COL.includes(m.color)?m.color:COL[0],at:+m.at||0})).sort((a,b)=>a.at-b.at);
+  if(filter&&!members.some(m=>m.id===filter))filter='';
+  draw();if($('evD').open)chipsWho();
+}
+function show(inside){$('app').hidden=!inside;$('login').hidden=inside;['prev','next','today','add'].forEach(i=>$(i).hidden=!inside)}
+function signOut(t){token='';keep.set('token');keep.set('data');events=[];members=[];filter='';document.querySelectorAll('dialog[open]').forEach(d=>d.close());draw();show(false);say('');err('lgE',t)}
+$('lgO').onclick=()=>signOut('');
+$('lgF').onsubmit=v=>{v.preventDefault();run($('lgS'),'lgE',async()=>{await api('login',{password:$('fPass').value});$('fPass').value='';show(true)})};
+async function refresh(){
+  if(!token||busy||document.hidden)return;
+  try{await api('list');say('')}catch(e){if(token)say('目前連不上，畫面可能不是最新的。')}
+}
+document.addEventListener('visibilitychange',refresh);addEventListener('online',refresh);setInterval(refresh,60000);
+draw();
+if(!window.FAMILY_API){show(false);$('login').hidden=true;say('還沒填後端網址。請在 config.js 貼上 Apps Script 的網址。')}
+else if(token=keep.get('token')||''){show(true);let c=null;try{c=JSON.parse(keep.get('data'))}catch{}if(c)load(c);else say('正在載入行程…');refresh()}
+else show(false);
+}
+</script>
+</body>
+</html>
